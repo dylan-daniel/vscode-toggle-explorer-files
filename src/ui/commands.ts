@@ -1,8 +1,15 @@
-import { commands, type Disposable, window } from "vscode";
+import { commands, type Disposable, Uri, window, workspace } from "vscode";
 
+import { escapePath } from "../core/pattern";
 import type { GroupScope, GroupService, GroupTarget } from "../types";
 import type { TreeNode } from "./group-tree";
-import { addPatternsUntilClosed, askEditedPattern, askGroupName, askScope } from "./prompts";
+import {
+    addPatternsUntilClosed,
+    askEditedPattern,
+    askGroup,
+    askGroupName,
+    askScope,
+} from "./prompts";
 
 type GroupNode = Extract<TreeNode, { type: "group" }>;
 type AddNode = Extract<TreeNode, { type: "add" }>;
@@ -68,6 +75,40 @@ async function deleteGroup(service: GroupService, { group }: GroupNode): Promise
     }
 }
 
+async function addToGroup(service: GroupService, uris: readonly Uri[]): Promise<void> {
+    const items = uris.flatMap((uri) => {
+        const folder = workspace.getWorkspaceFolder(uri);
+        const path = folder && workspace.asRelativePath(uri, false);
+        // A workspace folder itself cannot be hidden.
+        return folder === undefined || path === undefined || folder.uri.path === uri.path
+            ? []
+            : [{ folderUri: folder.uri.toString(), pattern: escapePath(path) }];
+    });
+    const [first] = items;
+    if (first === undefined) {
+        return;
+    }
+    // Items from several folders only fit a group that covers them all.
+    const isOneFolder = items.every(({ folderUri }) => folderUri === first.folderUri);
+    const choice = await askGroup(service, isOneFolder ? first.folderUri : undefined);
+    if (choice === undefined) {
+        return;
+    }
+    const patterns = [...new Set(items.map(({ pattern }) => pattern))];
+    if (choice !== "new") {
+        await service.addPatterns(choice, patterns);
+        return;
+    }
+    const scope: GroupScope | undefined = isOneFolder
+        ? await askScope(service, first.folderUri)
+        : { kind: "shared" };
+    const name = scope && (await askGroupName(service, scope));
+    if (scope !== undefined && name !== undefined) {
+        const target: GroupTarget = { scope, name };
+        await service.createGroup(target, patterns);
+    }
+}
+
 export function registerCommands(service: GroupService): Disposable[] {
     const register = (name: string, action: (...args: never[]) => Promise<void>): Disposable =>
         commands.registerCommand(`toggleExplorerFiles.${name}`, (...args: never[]) =>
@@ -87,6 +128,9 @@ export function registerCommands(service: GroupService): Disposable[] {
             service.removePattern(group.target, view.pattern),
         ),
         register("syncGroup", ({ group }: GroupNode) => service.syncSharedGroup(group.target)),
+        register("addToGroup", (uri?: Uri, selection?: readonly Uri[]) =>
+            addToGroup(service, selection ?? (uri === undefined ? [] : [uri])),
+        ),
         register("openSettings", async (folderUri: string) => {
             await window.showTextDocument(service.getSettingsUri(folderUri));
         }),

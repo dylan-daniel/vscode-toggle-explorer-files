@@ -140,3 +140,24 @@ export function addPatternsUntilClosed(service: GroupService, target: GroupTarge
         box.show();
     });
 }
+
+/** Picks an existing group, or "new" to create one. */
+export function askGroup(
+    service: GroupService,
+    folderUri: string | undefined,
+): Promise<GroupTarget | "new" | undefined> {
+    const { folders, shared } = service.getSnapshot();
+    const own = folders.find((folder) => folder.folderUri === folderUri)?.groups ?? [];
+    return pickValue<GroupTarget | "new">(
+        [
+            ...own.map(({ target }) => ({ label: target.name, value: target })),
+            ...shared.map(({ target }) => ({
+                label: target.name,
+                description: "shared",
+                value: target,
+            })),
+            { label: "$(add) New Group...", value: "new" },
+        ],
+        "Add to which group?",
+    );
+}

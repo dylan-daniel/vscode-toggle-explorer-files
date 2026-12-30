@@ -51,6 +51,11 @@
                 "icon": "$(eye)"
             },
             {
+                "command": "toggleExplorerFiles.addToGroup",
+                "title": "Add to Group...",
+                "category": "Toggle Explorer File Groups"
+            },
+            {
                 "command": "toggleExplorerFiles.addPattern",
                 "title": "Add Patterns...",
                 "category": "Toggle Explorer File Groups",
@@ -127,6 +132,10 @@
         "menus": {
             "commandPalette": [
                 {
+                    "command": "toggleExplorerFiles.addToGroup",
+                    "when": "false"
+                },
+                {
                     "command": "toggleExplorerFiles.addPattern",
                     "when": "false"
                 },
@@ -153,6 +162,13 @@
                 {
                     "command": "toggleExplorerFiles.openSettings",
                     "when": "false"
+                }
+            ],
+            "explorer/context": [
+                {
+                    "command": "toggleExplorerFiles.addToGroup",
+                    "when": "!explorerResourceIsRoot && workspaceFolderCount != 0",
+                    "group": "7_modification@90"
                 }
             ],
             "view/title": [
