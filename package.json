@@ -15,6 +15,7 @@
         "type": "git",
         "url": "https://github.com/dylan-daniel/vscode-toggle-explorer-files.git"
     },
+    "license": "MIT",
     "publisher": "dylan-daniel",
     "type": "module",
     "main": "./dist/extension.cjs",
@@ -24,7 +25,7 @@
         "format": "prettier --list-different --write .",
         "format:check": "prettier --list-different .",
         "lint": "eslint . --max-warnings=0",
-        "package": "pnpm build && vsce package --no-dependencies --skip-license --out dist/toggle-explorer-files.vsix",
+        "package": "pnpm build && vsce package --no-dependencies --out dist/toggle-explorer-files.vsix",
         "prepare": "git config core.hooksPath .githooks",
         "test": "vitest run --passWithNoTests",
         "test:editor": "pnpm build && node esbuild.config.js --tests && node test/editor/run.js",
