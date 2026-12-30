@@ -6,6 +6,7 @@ const STATUS_TEXT: Readonly<Record<PatternStatus, string>> = {
     hiddenElsewhere: "This group is shown, but another hidden group uses the same pattern.",
     conditional:
         "Has a condition in files.exclude, so Toggle Explorer File Groups leaves it alone.",
+    disabled: "Disabled: it stays in the list, but the group does not apply it.",
     missing:
         "Removed from files.exclude, or set to false there, by hand. Hide the group again to put it back.",
 };
@@ -46,7 +47,11 @@ export function getCheckboxTooltip(group: GroupView): string {
 }
 
 export function describePatternRow(view: PatternView): string {
-    return view.isHiddenByUserSettings ? "also hidden by your user settings" : "";
+    const notes = [
+        view.status === "disabled" ? "disabled" : undefined,
+        view.isHiddenByUserSettings ? "also hidden by your user settings" : undefined,
+    ];
+    return notes.filter((note) => note !== undefined).join(", ");
 }
 
 export function getPatternTooltip(view: PatternView): string {

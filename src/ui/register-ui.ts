@@ -2,7 +2,7 @@ import { commands, Disposable, TreeItemCheckboxState, window } from "vscode";
 
 import type { GroupService } from "../types";
 import { registerCommands, runAction } from "./commands";
-import { GroupTree } from "./group-tree";
+import { disabledRowDecorations, GroupTree } from "./group-tree";
 import { getAllGroups } from "./presentation";
 
 /** Builds the panel, the commands, and the Explorer and editor buttons. */
@@ -61,6 +61,7 @@ export function registerUi(service: GroupService): Disposable {
         view,
         tree,
         onCheckbox,
+        window.registerFileDecorationProvider(disabledRowDecorations),
         commands.registerCommand("toggleExplorerFiles.togglePanel", () => runAction(togglePanel)),
         service.onDidChange(update),
         ...registerCommands(service),

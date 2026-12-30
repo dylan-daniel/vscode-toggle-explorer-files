@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import { applyChanges, parseSettings, SettingsParseError } from "../../../src/core/settings-text";
 import type { SettingsChange } from "../../../src/types";
 
+const on = (...patterns: string[]) => patterns.map((pattern) => ({ pattern, isDisabled: false }));
+
 describe("parseSettings", () => {
     it("treats empty text as an empty file", () => {
         const result = parseSettings("");
@@ -24,8 +26,8 @@ describe("parseSettings", () => {
             "files.exclude": { x: true },
         });
         const result = parseSettings(text);
-        expect({ ...result.groups }).toEqual({ g1: ["a", "b"], g2: ["c"] });
-        expect({ ...result.sharedGroups }).toEqual({ s1: ["d"] });
+        expect({ ...result.groups }).toEqual({ g1: on("a", "b"), g2: on("c") });
+        expect({ ...result.sharedGroups }).toEqual({ s1: on("d") });
         expect(result.filesExclude).toEqual({ x: true });
     });
 
@@ -35,19 +37,30 @@ describe("parseSettings", () => {
         expect({ ...result.sharedGroups }).toEqual({});
     });
 
-    it("ignores group entries that are not arrays of strings", () => {
+    it("ignores groups that are not lists of patterns", () => {
         const text = JSON.stringify({
             "toggleExplorerFiles.groups": {
                 good: ["a"],
                 str: "notarray",
                 num: 5,
                 mixedArray: ["ok", 2],
+                noPattern: [{ enabled: false }],
                 nested: { a: 1 },
                 nullEntry: null,
             },
         });
         const result = parseSettings(text);
-        expect({ ...result.groups }).toEqual({ good: ["a"] });
+        expect({ ...result.groups }).toEqual({ good: on("a") });
+    });
+
+    it("reads disabled patterns", () => {
+        const items = ["a", { pattern: "b", enabled: false }, { pattern: "c", enabled: true }];
+        const text = JSON.stringify({ "toggleExplorerFiles.groups": { g: items } });
+        expect(parseSettings(text).groups.g).toEqual([
+            ...on("a"),
+            { pattern: "b", isDisabled: true },
+            ...on("c"),
+        ]);
     });
 
     it("preserves a user's own false value in files.exclude", () => {
@@ -78,7 +91,7 @@ describe("parseSettings", () => {
         const text =
             '{"toggleExplorerFiles.groups": {"__proto__": ["a"], "constructor": ["b"], "normal": ["c"]}}';
         const result = parseSettings(text);
-        expect(result.groups.normal).toEqual(["c"]);
+        expect(result.groups.normal).toEqual(on("c"));
         expect(Object.hasOwn(result.groups, "normal")).toBe(true);
         expect(({} as Record<string, unknown>).polluted).toBeUndefined();
     });

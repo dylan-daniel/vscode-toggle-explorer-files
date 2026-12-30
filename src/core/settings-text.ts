@@ -20,6 +20,7 @@ import {
 
 import {
     type FolderSettings,
+    type GroupEntry,
     type GroupMap,
     SETTING_FILES_EXCLUDE,
     SETTING_GROUPS,
@@ -167,23 +168,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** Keeps only entries whose value is an array of strings; ignores anything else. Null-prototype. */
+/** Keeps only groups whose value is a list of valid entries. Null-prototype. */
 function extractGroupMap(value: unknown): GroupMap {
-    const result: Record<string, readonly string[]> = Object.create(null) as Record<
-        string,
-        readonly string[]
-    >;
-    if (isRecord(value)) {
-        for (const key of Object.keys(value)) {
-            const entry: unknown = value[key];
-            if (isStringArray(entry)) {
-                result[key] = entry;
-            }
+    const result = Object.create(null) as Record<string, readonly GroupEntry[]>;
+    for (const [name, items] of Object.entries(isRecord(value) ? value : {})) {
+        const entries = Array.isArray(items) ? items.map(parseEntry) : [undefined];
+        if (entries.every((entry) => entry !== undefined)) {
+            result[name] = entries;
         }
     }
     return result;
 }
 
-function isStringArray(value: unknown): value is readonly string[] {
-    return Array.isArray(value) && value.every((item: unknown) => typeof item === "string");
+function parseEntry(value: unknown): GroupEntry | undefined {
+    if (typeof value === "string") {
+        return { pattern: value, isDisabled: false };
+    }
+    return isRecord(value) && typeof value.pattern === "string"
+        ? { pattern: value.pattern, isDisabled: value.enabled === false }
+        : undefined;
+}
+
+/** The setting's form of a group: plain strings, and objects only for disabled patterns. */
+export function serializeEntries(entries: readonly GroupEntry[]): unknown[] {
+    return entries.map(({ pattern, isDisabled }) =>
+        isDisabled ? { pattern, enabled: false } : pattern,
+    );
 }

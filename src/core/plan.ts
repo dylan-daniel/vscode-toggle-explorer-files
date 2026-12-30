@@ -1,6 +1,7 @@
 import {
     type FolderRecord,
     type FolderSettings,
+    type GroupEntry,
     type GroupKind,
     type GroupRef,
     type Plan,
@@ -9,7 +10,7 @@ import {
     SETTING_SHARED_GROUPS,
     type SettingsChange,
 } from "../types";
-import { applyChanges, parseSettings } from "./settings-text";
+import { applyChanges, parseSettings, serializeEntries } from "./settings-text";
 
 /** One action on a folder, computed from its current settings and record. */
 export type Step = (settings: FolderSettings, record: FolderRecord) => Plan;
@@ -29,13 +30,23 @@ export function isSameRef(a: GroupRef, b: GroupRef): boolean {
     return a.kind === b.kind && a.name === b.name;
 }
 
-/** The group's patterns, or undefined when the folder does not have the group. */
-export function getPatterns(
+/** The group's rows, or undefined when the folder does not have the group. */
+export function getEntries(
     settings: FolderSettings,
     ref: GroupRef,
-): readonly string[] | undefined {
+): readonly GroupEntry[] | undefined {
     const groups = ref.kind === "folder" ? settings.groups : settings.sharedGroups;
     return Object.hasOwn(groups, ref.name) ? groups[ref.name] : undefined;
+}
+
+function getEnabledPatterns(entries: readonly GroupEntry[]): string[] {
+    return entries.filter(({ isDisabled }) => !isDisabled).map(({ pattern }) => pattern);
+}
+
+/** The patterns the group applies, or undefined when the folder does not have the group. */
+function getPatterns(settings: FolderSettings, ref: GroupRef): readonly string[] | undefined {
+    const entries = getEntries(settings, ref);
+    return entries && getEnabledPatterns(entries);
 }
 
 export function getAllRefs(settings: FolderSettings): GroupRef[] {
@@ -48,7 +59,7 @@ export function getAllRefs(settings: FolderSettings): GroupRef[] {
 /** Collects the edits of one action while tracking the state they lead to. */
 class Draft {
     private readonly changes: SettingsChange[] = [];
-    private readonly groups: Readonly<Record<GroupKind, Map<string, readonly string[]>>>;
+    private readonly groups: Readonly<Record<GroupKind, Map<string, readonly GroupEntry[]>>>;
     private readonly excludes: Map<string, unknown>;
     private hasExcludes: boolean;
     private active: readonly GroupRef[];
@@ -78,8 +89,9 @@ class Draft {
         };
     }
 
+    /** The patterns the group applies, so without the disabled ones. */
     patternsOf(ref: GroupRef): readonly string[] {
-        return this.groups[ref.kind].get(ref.name) ?? [];
+        return getEnabledPatterns(this.groups[ref.kind].get(ref.name) ?? []);
     }
 
     isActive(ref: GroupRef): boolean {
@@ -132,13 +144,13 @@ class Draft {
         }
     }
 
-    writeGroup(ref: GroupRef, patterns: readonly string[], index?: number): void {
+    writeGroup(ref: GroupRef, entries: readonly GroupEntry[], index?: number): void {
         this.changes.push({
             path: [SETTING_BY_KIND[ref.kind], ref.name],
-            value: patterns,
+            value: serializeEntries(entries),
             ...(index === undefined ? {} : { index }),
         });
-        this.groups[ref.kind].set(ref.name, patterns);
+        this.groups[ref.kind].set(ref.name, entries);
     }
 
     removeGroup(ref: GroupRef): void {
@@ -189,25 +201,29 @@ export function planShow(
     return draft.finish();
 }
 
-/** Creates the group or replaces its patterns. A hidden group's entries follow at once. */
-export function planSetPatterns(
+/** Creates the group or replaces its rows. A hidden group's entries follow at once. */
+export function planSetEntries(
     settings: FolderSettings,
     record: FolderRecord,
     ref: GroupRef,
-    patterns: readonly string[],
+    entries: readonly GroupEntry[],
 ): Plan {
     const draft = new Draft(settings, record);
-    const before = getPatterns(settings, ref);
-    const after = [...new Set(patterns)];
-    if (before?.length === after.length && before.every((item, index) => item === after[index])) {
+    const before = getEntries(settings, ref);
+    const after = entries.filter(
+        ({ pattern }, index) => entries.findIndex((item) => item.pattern === pattern) === index,
+    );
+    if (before !== undefined && JSON.stringify(before) === JSON.stringify(after)) {
         return draft.finish();
     }
+    const oldPatterns = getEnabledPatterns(before ?? []);
+    const newPatterns = getEnabledPatterns(after);
     draft.writeGroup(ref, after);
     if (draft.isActive(ref)) {
-        for (const pattern of after.filter((item) => before?.includes(item) !== true)) {
+        for (const pattern of newPatterns.filter((item) => !oldPatterns.includes(item))) {
             draft.exclude(pattern);
         }
-        for (const pattern of (before ?? []).filter((item) => !after.includes(item))) {
+        for (const pattern of oldPatterns.filter((item) => !newPatterns.includes(item))) {
             draft.release(pattern);
         }
     }
@@ -221,13 +237,13 @@ export function planRename(
     newName: string,
 ): Plan {
     const draft = new Draft(settings, record);
-    const patterns = getPatterns(settings, ref);
-    if (patterns === undefined || ref.name === newName) {
+    const entries = getEntries(settings, ref);
+    if (entries === undefined || ref.name === newName) {
         return draft.finish();
     }
     const renamed: GroupRef = { kind: ref.kind, name: newName };
     const groups = ref.kind === "folder" ? settings.groups : settings.sharedGroups;
-    draft.writeGroup(renamed, patterns, Object.keys(groups).indexOf(ref.name));
+    draft.writeGroup(renamed, entries, Object.keys(groups).indexOf(ref.name));
     if (draft.isActive(ref)) {
         draft.deactivate(ref);
         draft.activate(renamed);

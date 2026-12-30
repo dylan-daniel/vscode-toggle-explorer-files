@@ -1,10 +1,14 @@
 import {
     EventEmitter,
+    FileDecoration,
+    type FileDecorationProvider,
+    ThemeColor,
     ThemeIcon,
     type TreeDataProvider,
     TreeItem,
     TreeItemCheckboxState,
     TreeItemCollapsibleState,
+    Uri,
 } from "vscode";
 
 import type { FolderView, GroupService, GroupView, PatternStatus, PatternView } from "../types";
@@ -32,7 +36,19 @@ const STATUS_ICON: Readonly<Record<PatternStatus, string>> = {
     hidden: "eye-closed",
     hiddenElsewhere: "eye-closed",
     conditional: "filter",
+    disabled: "circle-slash",
     missing: "warning",
+};
+
+const DISABLED_SCHEME = "toggle-explorer-files-disabled";
+const DISABLED_COLOR = new ThemeColor("disabledForeground");
+
+/** Fades the rows of disabled patterns; a decoration is how VS Code lets a row have a color. */
+export const disabledRowDecorations: FileDecorationProvider = {
+    provideFileDecoration: ({ scheme }) =>
+        scheme === DISABLED_SCHEME
+            ? new FileDecoration(undefined, undefined, DISABLED_COLOR)
+            : undefined,
 };
 
 export class GroupTree implements TreeDataProvider<TreeNode> {
@@ -196,9 +212,16 @@ function createAddItem(node: Extract<TreeNode, { type: "add" }>): TreeItem {
 function createPatternItem(group: GroupView, view: PatternView): TreeItem {
     const item = new TreeItem(view.pattern, TreeItemCollapsibleState.None);
     item.id = `pattern:${JSON.stringify([getGroupKey(group.target), view.pattern])}`;
-    item.contextValue = "pattern";
+    const isDisabled = view.status === "disabled";
+    item.contextValue = isDisabled ? "pattern.disabled" : "pattern.enabled";
     item.description = describePatternRow(view);
     item.tooltip = getPatternTooltip(view);
-    item.iconPath = new ThemeIcon(STATUS_ICON[view.status]);
+    item.iconPath = new ThemeIcon(
+        STATUS_ICON[view.status],
+        isDisabled ? DISABLED_COLOR : undefined,
+    );
+    if (isDisabled) {
+        item.resourceUri = Uri.from({ scheme: DISABLED_SCHEME, path: `/${view.pattern}` });
+    }
     return item;
 }

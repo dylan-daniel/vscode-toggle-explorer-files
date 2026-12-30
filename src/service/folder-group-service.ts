@@ -13,7 +13,7 @@ import {
     planDelete,
     planHide,
     planRename,
-    planSetPatterns,
+    planSetEntries,
     planShow,
     reconcile,
     runSteps,
@@ -25,6 +25,7 @@ import type {
     FolderRecord,
     FolderSettings,
     FolderView,
+    GroupEntry,
     GroupRef,
     GroupService,
     GroupTarget,
@@ -53,6 +54,17 @@ const EMPTY_SNAPSHOT: Snapshot = { folders: [], shared: [], isAnyHidden: false }
 
 function toRef(target: GroupTarget): GroupRef {
     return { kind: target.scope.kind, name: target.name };
+}
+
+function toEnabledEntry(pattern: string): GroupEntry {
+    return { pattern, isDisabled: false };
+}
+
+function getEntries(group: GroupView): GroupEntry[] {
+    return group.patterns.map(({ pattern, status }) => ({
+        pattern,
+        isDisabled: status === "disabled",
+    }));
 }
 
 function getErrorMessage(error: unknown): string {
@@ -117,22 +129,39 @@ export class FolderGroupService implements GroupService {
         return this.enqueue(async () => {
             await this.assertNameIsFree(target);
             const ref = toRef(target);
-            await this.apply(target, () => [(s, r) => planSetPatterns(s, r, ref, patterns)]);
+            await this.apply(target, () => [
+                (s, r) => planSetEntries(s, r, ref, patterns.map(toEnabledEntry)),
+            ]);
         });
     }
 
     addPatterns(target: GroupTarget, patterns: readonly string[]): Promise<void> {
-        return this.editPatterns(target, (current) => [...current, ...patterns]);
+        return this.editEntries(target, (current) => [
+            ...current.map((item) =>
+                patterns.includes(item.pattern) ? toEnabledEntry(item.pattern) : item,
+            ),
+            ...patterns.map(toEnabledEntry),
+        ]);
     }
 
     replacePattern(target: GroupTarget, oldPattern: string, newPattern: string): Promise<void> {
-        return this.editPatterns(target, (current) =>
-            current.map((item) => (item === oldPattern ? newPattern : item)),
+        return this.editEntries(target, (current) =>
+            current.map((item) =>
+                item.pattern === oldPattern ? { ...item, pattern: newPattern } : item,
+            ),
         );
     }
 
     removePattern(target: GroupTarget, pattern: string): Promise<void> {
-        return this.editPatterns(target, (current) => current.filter((item) => item !== pattern));
+        return this.editEntries(target, (current) =>
+            current.filter((item) => item.pattern !== pattern),
+        );
+    }
+
+    setPatternDisabled(target: GroupTarget, pattern: string, isDisabled: boolean): Promise<void> {
+        return this.editEntries(target, (current) =>
+            current.map((item) => (item.pattern === pattern ? { pattern, isDisabled } : item)),
+        );
     }
 
     renameGroup(target: GroupTarget, newName: string): Promise<void> {
@@ -189,24 +218,24 @@ export class FolderGroupService implements GroupService {
         });
     }
 
-    private editPatterns(
+    private editEntries(
         target: GroupTarget,
-        edit: (current: readonly string[]) => readonly string[],
+        edit: (current: readonly GroupEntry[]) => readonly GroupEntry[],
     ): Promise<void> {
         return this.enqueue(async () => {
             const group = await this.requireGroup(target);
-            const next = edit(group.patterns.map(({ pattern }) => pattern));
+            const next = edit(getEntries(group));
             const ref = toRef(target);
-            await this.apply(target, () => [(s, r) => planSetPatterns(s, r, ref, next)]);
+            await this.apply(target, () => [(s, r) => planSetEntries(s, r, ref, next)]);
         });
     }
 
-    /** Steps that give a folder the group's merged patterns, hidden when asked. */
+    /** Steps that give a folder the group's merged rows, hidden when asked. */
     private writeEverywhere(group: GroupView, isHidden: boolean): StepFactory {
         const ref = toRef(group.target);
-        const patterns = group.patterns.map(({ pattern }) => pattern);
+        const entries = getEntries(group);
         return () => [
-            (s, r) => planSetPatterns(s, r, ref, patterns),
+            (s, r) => planSetEntries(s, r, ref, entries),
             (s, r) => (isHidden ? planHide(s, r, [ref]) : { changes: [], record: r }),
         ];
     }

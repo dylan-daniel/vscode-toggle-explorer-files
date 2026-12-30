@@ -13,7 +13,13 @@ export interface GroupRef {
     readonly name: string;
 }
 
-export type GroupMap = Readonly<Record<string, readonly string[]>>;
+/** One row of a group. A disabled one stays in the list but the group does not apply it. */
+export interface GroupEntry {
+    readonly pattern: string;
+    readonly isDisabled: boolean;
+}
+
+export type GroupMap = Readonly<Record<string, readonly GroupEntry[]>>;
 
 /** The parts of one folder's `.vscode/settings.json` the extension reads. */
 export interface FolderSettings {
@@ -52,9 +58,11 @@ export interface Plan {
  * - `hidden`: in `files.exclude`, and this group is hidden.
  * - `hiddenElsewhere`: this group is shown, but another hidden group added the same entry.
  * - `conditional`: holds a `when` condition the user wrote; the extension leaves it alone.
+ * - `disabled`: switched off in its group, which therefore ignores it.
  * - `missing`: its group is hidden, but the entry was removed or set to `false` by hand.
  */
-export type PatternStatus = "shown" | "hidden" | "hiddenElsewhere" | "conditional" | "missing";
+export type PatternStatus =
+    "shown" | "hidden" | "hiddenElsewhere" | "conditional" | "disabled" | "missing";
 
 export interface PatternView {
     readonly pattern: string;
@@ -104,10 +112,11 @@ export interface GroupService {
     getSnapshot(): Snapshot;
     /** Creates a shown group. Rejects when the name is taken in that scope. */
     createGroup(target: GroupTarget, patterns: readonly string[]): Promise<void>;
-    /** Adds patterns to a group; if it is hidden they take effect at once. */
+    /** Adds patterns, enabling those already there; in a hidden group they take effect at once. */
     addPatterns(target: GroupTarget, patterns: readonly string[]): Promise<void>;
     replacePattern(target: GroupTarget, oldPattern: string, newPattern: string): Promise<void>;
     removePattern(target: GroupTarget, pattern: string): Promise<void>;
+    setPatternDisabled(target: GroupTarget, pattern: string, isDisabled: boolean): Promise<void>;
     renameGroup(target: GroupTarget, newName: string): Promise<void>;
     /** Shows the group's files, then deletes it. */
     deleteGroup(target: GroupTarget): Promise<void>;

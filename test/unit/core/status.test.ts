@@ -7,7 +7,13 @@ import type { FolderRecord, GroupView } from "../../../src/types";
 
 const settings = parseSettings(
     JSON.stringify({
-        "toggleExplorerFiles.groups": { A: ["x", "y"], B: ["x"], C: ["when"], D: ["off", "none"] },
+        "toggleExplorerFiles.groups": {
+            A: ["x", "y"],
+            B: ["x"],
+            C: ["when"],
+            D: ["off", "none"],
+            E: [{ pattern: "x", enabled: false }],
+        },
         "files.exclude": { x: true, y: false, when: { when: "$(basename).ts" }, off: false },
     }),
 );
@@ -28,6 +34,7 @@ describe("describeFolder", () => {
             ["B", false, ["hiddenElsewhere"]],
             ["C", false, ["conditional"]],
             ["D", false, ["shown", "shown"]],
+            ["E", false, ["disabled"]],
         ]);
     });
 
@@ -63,6 +70,16 @@ describe("mergeShared", () => {
         ["a folder lacks the group", [[view(["a"])], []]],
     ])("is not in sync when %s", (_name, folders) => {
         expect(mergeShared(folders)[0]?.isInSync).toBe(false);
+    });
+
+    it("is not in sync when a pattern is disabled in one folder only", () => {
+        const on = view(["a"]);
+        const off = {
+            ...on,
+            patterns: on.patterns.map((item) => ({ ...item, status: "disabled" as const })),
+        };
+        expect(mergeShared([[on], [off]])[0]?.isInSync).toBe(false);
+        expect(mergeShared([[off], [off]])[0]?.isInSync).toBe(true);
     });
 
     it("unites patterns and shows the most urgent status", () => {

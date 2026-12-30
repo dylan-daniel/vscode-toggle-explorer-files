@@ -7,7 +7,7 @@ import type {
     PatternStatus,
     PatternView,
 } from "../types";
-import { getAllRefs, getPatterns, isSameRef } from "./plan";
+import { getAllRefs, getEntries, isSameRef } from "./plan";
 
 /** When folders disagree about a shared pattern, the first status in this list is shown. */
 const STATUS_PRIORITY: readonly PatternStatus[] = [
@@ -16,6 +16,7 @@ const STATUS_PRIORITY: readonly PatternStatus[] = [
     "hiddenElsewhere",
     "conditional",
     "shown",
+    "disabled",
 ];
 
 function getStatus(settings: FolderSettings, pattern: string, isActive: boolean): PatternStatus {
@@ -37,12 +38,14 @@ function describeGroup(
     userExcludes: Readonly<Record<string, unknown>>,
 ): GroupView {
     const isActive = record.active.some((other) => isSameRef(other, ref));
-    const patterns = (getPatterns(settings, ref) ?? []).map((pattern): PatternView => ({
-        pattern,
-        status: getStatus(settings, pattern, isActive),
-        isHiddenByUserSettings:
-            Object.hasOwn(userExcludes, pattern) && userExcludes[pattern] === true,
-    }));
+    const patterns = (getEntries(settings, ref) ?? []).map(
+        ({ pattern, isDisabled }): PatternView => ({
+            pattern,
+            status: isDisabled ? "disabled" : getStatus(settings, pattern, isActive),
+            isHiddenByUserSettings:
+                Object.hasOwn(userExcludes, pattern) && userExcludes[pattern] === true,
+        }),
+    );
     return {
         target: { scope, name: ref.name },
         patterns,
@@ -95,6 +98,9 @@ export function mergeShared(perFolder: readonly (readonly GroupView[])[]): Group
     return [...byName].map(([name, views]) => {
         const patterns = mergePatterns(views);
         const isHidden = views.some((view) => view.isHidden);
+        const disabled = new Set(
+            patterns.filter(({ status }) => status === "disabled").map(({ pattern }) => pattern),
+        );
         return {
             target: { scope: { kind: "shared" }, name },
             patterns,
@@ -103,7 +109,12 @@ export function mergeShared(perFolder: readonly (readonly GroupView[])[]): Group
                 views.length === perFolder.length &&
                 views.every(
                     (view) =>
-                        view.isHidden === isHidden && view.patterns.length === patterns.length,
+                        view.isHidden === isHidden &&
+                        view.patterns.length === patterns.length &&
+                        view.patterns.every(
+                            ({ pattern, status }) =>
+                                (status === "disabled") === disabled.has(pattern),
+                        ),
                 ),
         };
     });

@@ -81,6 +81,18 @@
                 "icon": "$(trash)"
             },
             {
+                "command": "toggleExplorerFiles.disablePattern",
+                "title": "Disable Pattern",
+                "category": "Toggle Explorer File Groups",
+                "icon": "$(circle-slash)"
+            },
+            {
+                "command": "toggleExplorerFiles.enablePattern",
+                "title": "Enable Pattern",
+                "category": "Toggle Explorer File Groups",
+                "icon": "$(check)"
+            },
+            {
                 "command": "toggleExplorerFiles.editPattern",
                 "title": "Edit Pattern...",
                 "category": "Toggle Explorer File Groups",
@@ -115,7 +127,29 @@
                     "additionalProperties": {
                         "type": "array",
                         "items": {
-                            "type": "string"
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "object",
+                                    "required": [
+                                        "pattern"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "pattern": {
+                                            "type": "string",
+                                            "description": "Glob pattern of the files or folders."
+                                        },
+                                        "enabled": {
+                                            "type": "boolean",
+                                            "default": true,
+                                            "description": "Set to false to keep the pattern in the list without applying it."
+                                        }
+                                    }
+                                }
+                            ]
                         },
                         "uniqueItems": true
                     },
@@ -128,7 +162,29 @@
                     "additionalProperties": {
                         "type": "array",
                         "items": {
-                            "type": "string"
+                            "anyOf": [
+                                {
+                                    "type": "string"
+                                },
+                                {
+                                    "type": "object",
+                                    "required": [
+                                        "pattern"
+                                    ],
+                                    "additionalProperties": false,
+                                    "properties": {
+                                        "pattern": {
+                                            "type": "string",
+                                            "description": "Glob pattern of the files or folders."
+                                        },
+                                        "enabled": {
+                                            "type": "boolean",
+                                            "default": true,
+                                            "description": "Set to false to keep the pattern in the list without applying it."
+                                        }
+                                    }
+                                }
+                            ]
                         },
                         "uniqueItems": true
                     },
@@ -168,6 +224,14 @@
                 },
                 {
                     "command": "toggleExplorerFiles.openSettings",
+                    "when": "false"
+                },
+                {
+                    "command": "toggleExplorerFiles.disablePattern",
+                    "when": "false"
+                },
+                {
+                    "command": "toggleExplorerFiles.enablePattern",
                     "when": "false"
                 }
             ],
@@ -248,23 +312,43 @@
                 },
                 {
                     "command": "toggleExplorerFiles.editPattern",
-                    "when": "view == toggleExplorerFiles.groups && viewItem == pattern",
-                    "group": "inline@1"
+                    "when": "view == toggleExplorerFiles.groups && viewItem =~ /^pattern/",
+                    "group": "inline@2"
                 },
                 {
                     "command": "toggleExplorerFiles.editPattern",
-                    "when": "view == toggleExplorerFiles.groups && viewItem == pattern",
+                    "when": "view == toggleExplorerFiles.groups && viewItem =~ /^pattern/",
                     "group": "3_edit@1"
                 },
                 {
                     "command": "toggleExplorerFiles.removePattern",
-                    "when": "view == toggleExplorerFiles.groups && viewItem == pattern",
-                    "group": "inline@2"
+                    "when": "view == toggleExplorerFiles.groups && viewItem =~ /^pattern/",
+                    "group": "inline@3"
                 },
                 {
                     "command": "toggleExplorerFiles.removePattern",
-                    "when": "view == toggleExplorerFiles.groups && viewItem == pattern",
+                    "when": "view == toggleExplorerFiles.groups && viewItem =~ /^pattern/",
                     "group": "4_delete@1"
+                },
+                {
+                    "command": "toggleExplorerFiles.disablePattern",
+                    "when": "view == toggleExplorerFiles.groups && viewItem == pattern.enabled",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "toggleExplorerFiles.disablePattern",
+                    "when": "view == toggleExplorerFiles.groups && viewItem == pattern.enabled",
+                    "group": "2_state@1"
+                },
+                {
+                    "command": "toggleExplorerFiles.enablePattern",
+                    "when": "view == toggleExplorerFiles.groups && viewItem == pattern.disabled",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "toggleExplorerFiles.enablePattern",
+                    "when": "view == toggleExplorerFiles.groups && viewItem == pattern.disabled",
+                    "group": "2_state@1"
                 }
             ],
             "editor/title": [

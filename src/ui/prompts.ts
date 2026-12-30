@@ -103,7 +103,9 @@ export function addPatternsUntilClosed(service: GroupService, target: GroupTarge
         const group = getAllGroups(service.getSnapshot()).find(
             (item) => getGroupKey(item.target) === getGroupKey(target),
         );
-        return group?.patterns.some((item) => item.pattern === pattern) === true
+        return group?.patterns.some(
+            (item) => item.pattern === pattern && item.status !== "disabled",
+        ) === true
             ? "This group already has that pattern."
             : getPatternProblem(pattern);
     };

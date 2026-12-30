@@ -127,6 +127,12 @@ export function registerCommands(service: GroupService): Disposable[] {
         register("removePattern", ({ group, view }: PatternNode) =>
             service.removePattern(group.target, view.pattern),
         ),
+        register("disablePattern", ({ group, view }: PatternNode) =>
+            service.setPatternDisabled(group.target, view.pattern, true),
+        ),
+        register("enablePattern", ({ group, view }: PatternNode) =>
+            service.setPatternDisabled(group.target, view.pattern, false),
+        ),
         register("syncGroup", ({ group }: GroupNode) => service.syncSharedGroup(group.target)),
         register("addToGroup", (uri?: Uri, selection?: readonly Uri[]) =>
             addToGroup(service, selection ?? (uri === undefined ? [] : [uri])),

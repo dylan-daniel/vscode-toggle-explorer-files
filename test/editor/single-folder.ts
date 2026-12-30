@@ -71,6 +71,25 @@ export function defineSingleFolderTests(): void {
             await service.showGroup(target);
         });
 
+        it("skips a disabled pattern until it is enabled again", async () => {
+            const both = inFolder(0, "Both");
+            await service.createGroup(both, ["**/*.test.ts", "dist"]);
+            await service.hideGroup(both);
+            await service.setPatternDisabled(both, "dist", true);
+            assert.equal(findGroup(service, both)?.patterns[1]?.status, "disabled");
+            await eventually(async () => {
+                assert.deepEqual(
+                    await getVisibleFiles(),
+                    without("src/a.test.ts", "src/keep.test.ts"),
+                );
+            });
+            await service.setPatternDisabled(both, "dist", false);
+            await eventually(async () => {
+                assert.deepEqual(await getVisibleFiles(), ["src/[id].ts", "src/a.ts"]);
+            });
+            await service.deleteGroup(both);
+        });
+
         it("hides exactly the file an escaped path names", async () => {
             const literal = inFolder(0, "Literal");
             await service.createGroup(literal, [escapePath("src/[id].ts")]);

@@ -5,18 +5,21 @@ import {
     planDelete,
     planHide,
     planRename,
-    planSetPatterns,
+    planSetEntries,
     planShow,
     reconcile,
     runSteps,
     type Step,
 } from "../../../src/core/plan";
 import { parseSettings } from "../../../src/core/settings-text";
-import type { FolderRecord, GroupRef } from "../../../src/types";
+import type { FolderRecord, GroupEntry, GroupRef } from "../../../src/types";
 
 const tests: GroupRef = { kind: "folder", name: "Tests" };
 const build: GroupRef = { kind: "folder", name: "Build" };
 const shared: GroupRef = { kind: "shared", name: "Tests" };
+
+const entries = (...patterns: string[]): GroupEntry[] =>
+    patterns.map((pattern) => ({ pattern, isDisabled: false }));
 
 const hide =
     (...refs: GroupRef[]): Step =>
@@ -149,7 +152,7 @@ describe("editing groups", () => {
     it("applies only the difference while hidden", () => {
         const { excludes, record } = run(WITH_EXCLUDES, [
             hide(tests),
-            (s, r) => planSetPatterns(s, r, tests, ["shared", "new", "new"]),
+            (s, r) => planSetEntries(s, r, tests, entries("shared", "new", "new")),
         ]);
         expect(excludes).toEqual({
             "**/node_modules": true,
@@ -161,14 +164,17 @@ describe("editing groups", () => {
     });
 
     it("changes nothing in files.exclude while shown", () => {
-        const result = run(WITHOUT_EXCLUDES, [(s, r) => planSetPatterns(s, r, build, ["x"])]);
+        const result = run(WITHOUT_EXCLUDES, [(s, r) => planSetEntries(s, r, build, entries("x"))]);
         expect(result.excludes).toBeUndefined();
-        expect(parseSettings(result.text).groups).toEqual({ Tests: ["a", "b"], Build: ["x"] });
+        expect(parseSettings(result.text).groups).toEqual({
+            Tests: entries("a", "b"),
+            Build: entries("x"),
+        });
     });
 
     it("creates the first group in an empty file", () => {
-        const result = run("", [(s, r) => planSetPatterns(s, r, shared, ["x"])]);
-        expect(parseSettings(result.text).sharedGroups).toEqual({ Tests: ["x"] });
+        const result = run("", [(s, r) => planSetEntries(s, r, shared, entries("x"))]);
+        expect(parseSettings(result.text).sharedGroups).toEqual({ Tests: entries("x") });
         expect(result.text.endsWith("}\n")).toBe(true);
     });
 
@@ -189,6 +195,66 @@ describe("editing groups", () => {
         ]);
         expect(JSON.parse(text)).toEqual({ "editor.tabSize": 2 });
         expect(record).toEqual(EMPTY_RECORD);
+    });
+});
+
+describe("disabled patterns", () => {
+    const off = (pattern: string): GroupEntry => ({ pattern, isDisabled: true });
+    const text = `{
+    "toggleExplorerFiles.groups": {
+        "Tests": ["a", { "pattern": "b", "enabled": false }]
+    }
+}`;
+
+    it("are skipped when the group is hidden", () => {
+        const hidden = run(text, [hide(tests)]);
+        expect(hidden.excludes).toEqual({ a: true });
+        expect(run(hidden.text, [show(tests)], hidden.record).text).toBe(text);
+    });
+
+    it("leave and rejoin a hidden group at once", () => {
+        const disabled = run(WITHOUT_EXCLUDES, [
+            hide(tests),
+            (s, r) => planSetEntries(s, r, tests, [...entries("a"), off("b")]),
+        ]);
+        expect(disabled.excludes).toEqual({ a: true });
+        expect(JSON.parse(disabled.text)).toHaveProperty(
+            ["toggleExplorerFiles.groups", "Tests"],
+            ["a", { pattern: "b", enabled: false }],
+        );
+        const enabled = run(
+            disabled.text,
+            [(s, r) => planSetEntries(s, r, tests, entries("a", "b"))],
+            disabled.record,
+        );
+        expect(enabled.excludes).toEqual({ a: true, b: true });
+    });
+
+    it("keep the group hidden when all are disabled, so enabling one hides its files", () => {
+        const { text: allOff, record } = run(WITHOUT_EXCLUDES, [
+            hide(tests),
+            (s, r) => planSetEntries(s, r, tests, [off("a"), off("b")]),
+        ]);
+        const after = reconcile(parseSettings(allOff), record);
+        expect(after.active).toEqual([tests]);
+        const enabled = run(
+            allOff,
+            [(s, r) => planSetEntries(s, r, tests, [...entries("a"), off("b")])],
+            after,
+        );
+        expect(enabled.excludes).toEqual({ a: true });
+    });
+
+    it("do not take over an entry the user wrote", () => {
+        const own = text.replace("{\n", '{\n    "files.exclude": {\n        "b": true\n    },\n');
+        expect(reconcile(parseSettings(own), EMPTY_RECORD).active).toEqual([]);
+        const hidden = run(own, [hide(tests)]);
+        expect(run(hidden.text, [show(tests)], hidden.record).text).toBe(own);
+    });
+
+    it("stay disabled when the group is renamed", () => {
+        const renamed = run(text, [(s, r) => planRename(s, r, tests, "Specs")]);
+        expect(parseSettings(renamed.text).groups).toEqual({ Specs: [...entries("a"), off("b")] });
     });
 });
 
