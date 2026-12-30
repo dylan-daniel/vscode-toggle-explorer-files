@@ -1,0 +1,56 @@
+import { commands, Disposable, TreeItemCheckboxState, window } from "vscode";
+
+import type { GroupService } from "../types";
+import { registerCommands, runAction } from "./commands";
+import { GroupTree } from "./group-tree";
+import { getAllGroups } from "./presentation";
+
+/** Builds the panel and its commands. */
+export function registerUi(service: GroupService): Disposable {
+    const tree = new GroupTree(service);
+    const view = window.createTreeView("toggleExplorerFiles.groups", {
+        treeDataProvider: tree,
+        manageCheckboxStateManually: true,
+        showCollapseAll: true,
+    });
+
+    const updateContext = (): void => {
+        const snapshot = service.getSnapshot();
+        const hasGroups = getAllGroups(snapshot).length > 0;
+        void commands.executeCommand("setContext", "toggleExplorerFiles.hasGroups", hasGroups);
+        void commands.executeCommand(
+            "setContext",
+            "toggleExplorerFiles.isAnyHidden",
+            snapshot.isAnyHidden,
+        );
+    };
+
+    const update = (): void => {
+        tree.refresh();
+        updateContext();
+    };
+
+    const onCheckbox = view.onDidChangeCheckboxState(async ({ items }) => {
+        for (const [node, state] of items) {
+            if (node.type === "group") {
+                const { group } = node;
+                await runAction(() =>
+                    state === TreeItemCheckboxState.Checked
+                        ? service.hideGroup(group.target)
+                        : service.showGroup(group.target),
+                );
+            }
+        }
+        // A failed action changes nothing, so reset the checkbox to the truth.
+        tree.refresh();
+    });
+
+    update();
+    return Disposable.from(
+        view,
+        tree,
+        onCheckbox,
+        service.onDidChange(update),
+        ...registerCommands(service),
+    );
+}

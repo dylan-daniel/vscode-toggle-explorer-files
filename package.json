@@ -31,6 +31,68 @@
         "watch": "node esbuild.config.js --watch"
     },
     "contributes": {
+        "commands": [
+            {
+                "command": "toggleExplorerFiles.newGroup",
+                "title": "New Group...",
+                "category": "Toggle Explorer File Groups",
+                "icon": "$(add)"
+            },
+            {
+                "command": "toggleExplorerFiles.hideAll",
+                "title": "Hide All Groups",
+                "category": "Toggle Explorer File Groups",
+                "icon": "$(eye-closed)"
+            },
+            {
+                "command": "toggleExplorerFiles.showAll",
+                "title": "Show All Groups",
+                "category": "Toggle Explorer File Groups",
+                "icon": "$(eye)"
+            },
+            {
+                "command": "toggleExplorerFiles.addPattern",
+                "title": "Add Patterns...",
+                "category": "Toggle Explorer File Groups",
+                "icon": "$(add)"
+            },
+            {
+                "command": "toggleExplorerFiles.renameGroup",
+                "title": "Rename Group...",
+                "category": "Toggle Explorer File Groups",
+                "icon": "$(edit)"
+            },
+            {
+                "command": "toggleExplorerFiles.deleteGroup",
+                "title": "Delete Group",
+                "category": "Toggle Explorer File Groups",
+                "icon": "$(trash)"
+            },
+            {
+                "command": "toggleExplorerFiles.editPattern",
+                "title": "Edit Pattern...",
+                "category": "Toggle Explorer File Groups",
+                "icon": "$(edit)"
+            },
+            {
+                "command": "toggleExplorerFiles.removePattern",
+                "title": "Remove Pattern",
+                "category": "Toggle Explorer File Groups",
+                "icon": "$(trash)"
+            },
+            {
+                "command": "toggleExplorerFiles.syncGroup",
+                "title": "Sync to All Folders",
+                "category": "Toggle Explorer File Groups",
+                "icon": "$(sync)"
+            },
+            {
+                "command": "toggleExplorerFiles.openSettings",
+                "title": "Open Settings File",
+                "category": "Toggle Explorer File Groups",
+                "icon": "$(go-to-file)"
+            }
+        ],
         "configuration": {
             "title": "Toggle Explorer File Groups",
             "properties": {
@@ -61,7 +123,149 @@
                     "markdownDescription": "Groups shared by every folder of the workspace. The extension keeps a copy in each folder. Each group is a name with a list of glob patterns. Read only from a folder's `.vscode/settings.json`; values in user settings are ignored."
                 }
             }
-        }
+        },
+        "menus": {
+            "commandPalette": [
+                {
+                    "command": "toggleExplorerFiles.addPattern",
+                    "when": "false"
+                },
+                {
+                    "command": "toggleExplorerFiles.renameGroup",
+                    "when": "false"
+                },
+                {
+                    "command": "toggleExplorerFiles.deleteGroup",
+                    "when": "false"
+                },
+                {
+                    "command": "toggleExplorerFiles.editPattern",
+                    "when": "false"
+                },
+                {
+                    "command": "toggleExplorerFiles.removePattern",
+                    "when": "false"
+                },
+                {
+                    "command": "toggleExplorerFiles.syncGroup",
+                    "when": "false"
+                },
+                {
+                    "command": "toggleExplorerFiles.openSettings",
+                    "when": "false"
+                }
+            ],
+            "view/title": [
+                {
+                    "command": "toggleExplorerFiles.newGroup",
+                    "when": "view == toggleExplorerFiles.groups",
+                    "group": "navigation@1"
+                },
+                {
+                    "command": "toggleExplorerFiles.hideAll",
+                    "when": "view == toggleExplorerFiles.groups && toggleExplorerFiles.hasGroups && !toggleExplorerFiles.isAnyHidden",
+                    "group": "navigation@2"
+                },
+                {
+                    "command": "toggleExplorerFiles.showAll",
+                    "when": "view == toggleExplorerFiles.groups && toggleExplorerFiles.hasGroups && toggleExplorerFiles.isAnyHidden",
+                    "group": "navigation@2"
+                }
+            ],
+            "view/item/context": [
+                {
+                    "command": "toggleExplorerFiles.newGroup",
+                    "when": "view == toggleExplorerFiles.groups && viewItem =~ /^(shared|folder)$/",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "toggleExplorerFiles.syncGroup",
+                    "when": "view == toggleExplorerFiles.groups && viewItem =~ /unsynced/",
+                    "group": "inline@3"
+                },
+                {
+                    "command": "toggleExplorerFiles.syncGroup",
+                    "when": "view == toggleExplorerFiles.groups && viewItem =~ /unsynced/",
+                    "group": "2_sync@1"
+                },
+                {
+                    "command": "toggleExplorerFiles.addPattern",
+                    "when": "view == toggleExplorerFiles.groups && viewItem =~ /^group/",
+                    "group": "inline@4"
+                },
+                {
+                    "command": "toggleExplorerFiles.addPattern",
+                    "when": "view == toggleExplorerFiles.groups && viewItem =~ /^group/",
+                    "group": "3_edit@1"
+                },
+                {
+                    "command": "toggleExplorerFiles.renameGroup",
+                    "when": "view == toggleExplorerFiles.groups && viewItem =~ /^group/",
+                    "group": "3_edit@2"
+                },
+                {
+                    "command": "toggleExplorerFiles.deleteGroup",
+                    "when": "view == toggleExplorerFiles.groups && viewItem =~ /^group/",
+                    "group": "inline@6"
+                },
+                {
+                    "command": "toggleExplorerFiles.deleteGroup",
+                    "when": "view == toggleExplorerFiles.groups && viewItem =~ /^group/",
+                    "group": "4_delete@1"
+                },
+                {
+                    "command": "toggleExplorerFiles.editPattern",
+                    "when": "view == toggleExplorerFiles.groups && viewItem == pattern",
+                    "group": "inline@1"
+                },
+                {
+                    "command": "toggleExplorerFiles.editPattern",
+                    "when": "view == toggleExplorerFiles.groups && viewItem == pattern",
+                    "group": "3_edit@1"
+                },
+                {
+                    "command": "toggleExplorerFiles.removePattern",
+                    "when": "view == toggleExplorerFiles.groups && viewItem == pattern",
+                    "group": "inline@2"
+                },
+                {
+                    "command": "toggleExplorerFiles.removePattern",
+                    "when": "view == toggleExplorerFiles.groups && viewItem == pattern",
+                    "group": "4_delete@1"
+                }
+            ]
+        },
+        "views": {
+            "toggleExplorerFiles": [
+                {
+                    "id": "toggleExplorerFiles.groups",
+                    "name": "Groups",
+                    "contextualTitle": "Toggle Explorer File Groups",
+                    "icon": "$(eye)"
+                }
+            ]
+        },
+        "viewsContainers": {
+            "secondarySidebar": [
+                {
+                    "id": "toggleExplorerFiles",
+                    "title": "Toggle Explorer File Groups",
+                    "icon": "$(eye)"
+                }
+            ]
+        },
+        "viewsWelcome": [
+            {
+                "view": "toggleExplorerFiles.groups",
+                "when": "workspaceFolderCount == 0",
+                "contents": "Open a folder to group its files. Groups are stored in the project's settings.\n[Open Folder](command:vscode.openFolder)"
+            },
+            {
+                "view": "toggleExplorerFiles.groups",
+                "when": "workspaceFolderCount != 0",
+                "contents": "Create a group and add patterns: `**/*.test.ts` for files, `**/dist` for a folder. Then check the group to hide them in the Explorer.\n[New Group](command:toggleExplorerFiles.newGroup)"
+            }
+        ]
     },
     "activationEvents": [
         "onStartupFinished"
