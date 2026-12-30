@@ -5,7 +5,7 @@ import { registerCommands, runAction } from "./commands";
 import { GroupTree } from "./group-tree";
 import { getAllGroups } from "./presentation";
 
-/** Builds the panel and its commands. */
+/** Builds the panel, the commands, and the Explorer button. */
 export function registerUi(service: GroupService): Disposable {
     const tree = new GroupTree(service);
     const view = window.createTreeView("toggleExplorerFiles.groups", {

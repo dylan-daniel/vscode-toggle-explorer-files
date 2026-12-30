@@ -157,6 +157,16 @@
             ],
             "view/title": [
                 {
+                    "command": "toggleExplorerFiles.showAll",
+                    "when": "view == workbench.explorer.fileView && toggleExplorerFiles.hasGroups && toggleExplorerFiles.isAnyHidden",
+                    "group": "navigation@21"
+                },
+                {
+                    "command": "toggleExplorerFiles.hideAll",
+                    "when": "view == workbench.explorer.fileView && toggleExplorerFiles.hasGroups && !toggleExplorerFiles.isAnyHidden",
+                    "group": "navigation@21"
+                },
+                {
                     "command": "toggleExplorerFiles.newGroup",
                     "when": "view == toggleExplorerFiles.groups",
                     "group": "navigation@1"
