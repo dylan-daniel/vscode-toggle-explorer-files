@@ -51,6 +51,12 @@
                 "icon": "$(eye)"
             },
             {
+                "command": "toggleExplorerFiles.togglePanel",
+                "title": "Toggle Groups Panel",
+                "category": "Toggle Explorer File Groups",
+                "icon": "$(eye)"
+            },
+            {
                 "command": "toggleExplorerFiles.addToGroup",
                 "title": "Add to Group...",
                 "category": "Toggle Explorer File Groups"
@@ -258,6 +264,13 @@
                     "command": "toggleExplorerFiles.removePattern",
                     "when": "view == toggleExplorerFiles.groups && viewItem == pattern",
                     "group": "4_delete@1"
+                }
+            ],
+            "editor/title": [
+                {
+                    "command": "toggleExplorerFiles.togglePanel",
+                    "when": "workspaceFolderCount != 0",
+                    "group": "navigation@90"
                 }
             ]
         },

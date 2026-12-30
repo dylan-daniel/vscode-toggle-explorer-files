@@ -5,7 +5,7 @@ import { registerCommands, runAction } from "./commands";
 import { GroupTree } from "./group-tree";
 import { getAllGroups } from "./presentation";
 
-/** Builds the panel, the commands, and the Explorer button. */
+/** Builds the panel, the commands, and the Explorer and editor buttons. */
 export function registerUi(service: GroupService): Disposable {
     const tree = new GroupTree(service);
     const view = window.createTreeView("toggleExplorerFiles.groups", {
@@ -30,6 +30,17 @@ export function registerUi(service: GroupService): Disposable {
         updateContext();
     };
 
+    const togglePanel = async (): Promise<void> => {
+        if (view.visible) {
+            await commands.executeCommand("workbench.action.closeAuxiliaryBar");
+        } else {
+            // Leave the cursor in the editor the button was clicked in.
+            await commands.executeCommand("toggleExplorerFiles.groups.focus", {
+                preserveFocus: true,
+            });
+        }
+    };
+
     const onCheckbox = view.onDidChangeCheckboxState(async ({ items }) => {
         for (const [node, state] of items) {
             if (node.type === "group") {
@@ -50,6 +61,7 @@ export function registerUi(service: GroupService): Disposable {
         view,
         tree,
         onCheckbox,
+        commands.registerCommand("toggleExplorerFiles.togglePanel", () => runAction(togglePanel)),
         service.onDidChange(update),
         ...registerCommands(service),
     );
