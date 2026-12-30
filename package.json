@@ -27,6 +27,7 @@
         "package": "pnpm build && vsce package --no-dependencies --skip-license --out dist/toggle-explorer-files.vsix",
         "prepare": "git config core.hooksPath .githooks",
         "test": "vitest run --passWithNoTests",
+        "test:editor": "pnpm build && node esbuild.config.js --tests && node test/editor/run.js",
         "typecheck": "tsc --noEmit",
         "watch": "node esbuild.config.js --watch"
     },
