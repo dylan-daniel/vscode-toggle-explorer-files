@@ -7,7 +7,15 @@ import globals from "globals";
 import tseslint from "typescript-eslint";
 
 export default defineConfig(
-    { ignores: ["**/dist/**", "**/coverage/**", "**/node_modules/**"] },
+    {
+        ignores: [
+            "**/dist/**",
+            "**/dist-test/**",
+            "**/.vscode-test/**",
+            "**/coverage/**",
+            "**/node_modules/**",
+        ],
+    },
     eslint.configs.recommended,
     tseslint.configs.strictTypeChecked,
     tseslint.configs.stylisticTypeChecked,
@@ -50,7 +58,7 @@ export default defineConfig(
         },
     },
     {
-        files: ["**/*.config.js"],
+        files: ["**/*.config.js", "**/*.config.ts"],
         rules: { "no-restricted-exports": "off" },
     },
     prettier,

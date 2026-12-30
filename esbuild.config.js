@@ -4,14 +4,18 @@ import { context } from "esbuild";
 
 const isWatch = process.argv.includes("--watch");
 
+const isTests = process.argv.includes("--tests");
+
 const buildContext = await context({
-    entryPoints: ["src/extension.ts"],
-    outfile: "dist/extension.cjs",
+    entryPoints: [isTests ? "test/editor/index.ts" : "src/extension.ts"],
+    outfile: isTests ? "dist-test/index.cjs" : "dist/extension.cjs",
     bundle: true,
     platform: "node",
     format: "cjs",
     target: "node22",
-    external: ["vscode"],
+    external: ["vscode", "mocha"],
+    // jsonc-parser only bundles correctly from its ES module build.
+    mainFields: ["module", "main"],
     sourcemap: true,
     logLevel: "info",
 });

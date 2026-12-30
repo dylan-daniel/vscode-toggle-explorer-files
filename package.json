@@ -20,33 +20,40 @@
     "main": "./dist/extension.cjs",
     "scripts": {
         "build": "node esbuild.config.js",
-        "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm build",
+        "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
         "format": "prettier --list-different --write .",
         "format:check": "prettier --list-different .",
         "lint": "eslint . --max-warnings=0",
+        "package": "pnpm build && vsce package --no-dependencies --skip-license --out dist/toggle-explorer-files.vsix",
         "prepare": "git config core.hooksPath .githooks",
+        "test": "vitest run --passWithNoTests",
         "typecheck": "tsc --noEmit",
         "watch": "node esbuild.config.js --watch"
     },
-    "activationEvents": [],
     "devDependencies": {
         "@eslint/js": "10.0.1",
+        "@types/mocha": "10.0.10",
         "@types/node": "26.6.6",
-        "@types/vscode": "1.137.0",
+        "@types/vscode": "1.145.0",
+        "@vscode/test-electron": "4.0.0",
+        "@vscode/vsce": "4.1.1",
         "esbuild": "0.28.2",
         "eslint": "10.15.0",
         "eslint-config-prettier": "10.1.8",
         "eslint-plugin-simple-import-sort": "14.0.0",
         "eslint-plugin-unicorn": "80.0.0",
         "globals": "17.14.0",
+        "jsonc-parser": "3.3.1",
         "lint-staged": "17.6.1",
+        "mocha": "12.0.3",
         "prettier": "3.10.1",
         "prettier-plugin-packagejson": "3.1.0",
         "prettier-plugin-sort-json": "4.2.0",
         "typescript": "6.0.3",
-        "typescript-eslint": "8.73.0"
+        "typescript-eslint": "8.73.0",
+        "vitest": "5.1.2"
     },
     "engines": {
-        "vscode": "^1.137.0"
+        "vscode": "^1.145.0"
     }
 }
