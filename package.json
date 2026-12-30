@@ -30,6 +30,42 @@
         "typecheck": "tsc --noEmit",
         "watch": "node esbuild.config.js --watch"
     },
+    "contributes": {
+        "configuration": {
+            "title": "Toggle Explorer File Groups",
+            "properties": {
+                "toggleExplorerFiles.groups": {
+                    "type": "object",
+                    "default": {},
+                    "scope": "resource",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "uniqueItems": true
+                    },
+                    "markdownDescription": "Groups of files and folders to hide and show in this folder. Each group is a name with a list of glob patterns. Read only from a folder's `.vscode/settings.json`; values in user settings are ignored."
+                },
+                "toggleExplorerFiles.sharedGroups": {
+                    "type": "object",
+                    "default": {},
+                    "scope": "resource",
+                    "additionalProperties": {
+                        "type": "array",
+                        "items": {
+                            "type": "string"
+                        },
+                        "uniqueItems": true
+                    },
+                    "markdownDescription": "Groups shared by every folder of the workspace. The extension keeps a copy in each folder. Each group is a name with a list of glob patterns. Read only from a folder's `.vscode/settings.json`; values in user settings are ignored."
+                }
+            }
+        }
+    },
+    "activationEvents": [
+        "onStartupFinished"
+    ],
     "devDependencies": {
         "@eslint/js": "10.0.1",
         "@types/mocha": "10.0.10",
@@ -55,5 +91,11 @@
     },
     "engines": {
         "vscode": "^1.145.0"
+    },
+    "capabilities": {
+        "untrustedWorkspaces": {
+            "supported": true
+        },
+        "virtualWorkspaces": true
     }
 }
