@@ -420,6 +420,7 @@
     "engines": {
         "vscode": "^1.145.0"
     },
+    "icon": "images/icon.png",
     "capabilities": {
         "untrustedWorkspaces": {
             "supported": true
