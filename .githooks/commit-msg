@@ -1,0 +1,43 @@
+#!/bin/sh
+# commit-msg hook: accepts only a single-line Conventional Commits subject.
+# Git runs it as: commit-msg <path-to-message-file>
+
+TYPES="feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert|merge"
+MAX_LENGTH=72
+
+message_file="$1"
+
+reject() {
+    echo "commit-msg: rejected: $1" >&2
+    exit 1
+}
+
+# The message without git's "#" comment lines and blank lines.
+text=$(grep -v '^#' "$message_file" | grep '[^[:space:]]')
+subject=$(printf '%s\n' "$text" | head -n 1)
+
+# No attribution trailers.
+if printf '%s\n' "$text" | grep -qi 'co-authored-by'; then
+    reject "must not contain Co-Authored-By"
+fi
+
+# One line only: a subject, no body or footer.
+if [ "$(printf '%s\n' "$text" | wc -l)" -ne 1 ]; then
+    reject "must be exactly one line (subject only, no body)"
+fi
+
+# Shape: type, optional (scope), optional ! for breaking changes, then ": lowercase text".
+pattern="^($TYPES)(\([a-z0-9-]+\))?!?: [a-z]"
+if ! printf '%s\n' "$subject" | grep -Eq "$pattern"; then
+    reject "must look like 'type(scope): lowercase description' with type one of: $TYPES"
+fi
+
+# No trailing period.
+case "$subject" in
+*.) reject "must not end with a period" ;;
+esac
+
+# Not too long.
+if [ "${#subject}" -gt "$MAX_LENGTH" ]; then
+    reject "must be at most $MAX_LENGTH characters (got ${#subject})"
+fi

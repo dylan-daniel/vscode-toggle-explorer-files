@@ -1,0 +1,13 @@
+{
+    "configurations": [
+        {
+            "name": "Run Extension",
+            "type": "extensionHost",
+            "request": "launch",
+            "args": ["--extensionDevelopmentPath=${workspaceFolder}", "--disable-extensions"],
+            "outFiles": ["${workspaceFolder}/dist/**/*.cjs"],
+            "preLaunchTask": "npm: build"
+        }
+    ],
+    "version": "0.2.0"
+}
